@@ -12,6 +12,7 @@ public final class DailyProgress {
     public final int targetSeconds;
     private long activeMs;
     private long completedAt;
+    private int completedDayNumber;
     private String completedName = "";
     private String completedVersion = "";
     private String completedZone = "";
@@ -46,6 +47,10 @@ public final class DailyProgress {
             completedEdition = "PRO".equals(edition) || "FREE".equals(edition) ? edition : "";
         }
     }
+    public void freezeDayNumber(int number) {
+        if (isComplete() && completedDayNumber == 0 && number > 0) completedDayNumber = number;
+    }
+    public int completedDayNumber() { return completedDayNumber; }
     public String completedName() { return completedName; }
     public String completedVersion() { return completedVersion; }
     public String completedEdition() { return completedEdition; }
