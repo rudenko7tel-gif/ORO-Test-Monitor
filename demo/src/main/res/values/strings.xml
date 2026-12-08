@@ -1,0 +1,17 @@
+<resources>
+    <string name="demo_heading">ORO Test Monitor — demo\nLocal activity summary. No purchases or analytics.</string>
+    <string name="demo_pro">Simulate PRO (demo only)</string>
+    <string name="demo_hint">Type a note</string>
+    <string name="demo_save">Save note in memory</string>
+    <string name="demo_clear">Clear note</string>
+    <string name="demo_dialog">Open internal dialog</string>
+    <string name="demo_dialog_title">Internal dialog</string>
+    <string name="demo_option_a">Option A</string>
+    <string name="demo_option_b">Option B</string>
+    <string name="demo_close">Close</string>
+    <string name="demo_fn_save">Save note</string>
+    <string name="demo_fn_clear">Clear note</string>
+    <string name="demo_fn_edit">Edit note</string>
+    <string name="demo_fn_choose">Choose option</string>
+    <string name="demo_fn_dialog">Open dialog</string>
+</resources>
