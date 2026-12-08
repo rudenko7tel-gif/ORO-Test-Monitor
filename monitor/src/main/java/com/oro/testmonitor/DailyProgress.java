@@ -12,6 +12,9 @@ public final class DailyProgress {
     public final int targetSeconds;
     private long activeMs;
     private long completedAt;
+    private String completedName = "";
+    private String completedVersion = "";
+    private String completedZone = "";
     private long lastTick = -1;
     private long lastInteraction = -1;
     private boolean wasEligible;
@@ -33,9 +36,16 @@ public final class DailyProgress {
             new ArrayList<>());
     }
 
-    public void interaction(long elapsed) { lastInteraction = elapsed; }
+    public void freezeMetadata(String name, String version, String zone) {
+        if (isComplete() && completedZone.isEmpty()) {
+            completedName = name; completedVersion = version; completedZone = zone;
+        }
+    }
+    public String completedName() { return completedName; }
+    public String completedVersion() { return completedVersion; }
+    public String completedZone() { return completedZone; }
 
-    /** Call tick before interaction to account for the preceding interval. */
+    public void interaction(long elapsed) { lastInteraction = elapsed; }
 
     public void functionUsed(String key) {
         if (!isComplete() && key != null && !key.trim().isEmpty()) functions.add(key);
