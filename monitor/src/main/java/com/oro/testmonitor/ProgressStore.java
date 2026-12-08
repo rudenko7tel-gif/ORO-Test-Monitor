@@ -22,7 +22,7 @@ final class ProgressStore {
                 for (int i=0; i<a.length(); i++) functions.add(a.getString(i));
                 DailyProgress p = new DailyProgress(day,o.getInt("target"),
                     o.getLong("active"),o.getLong("completed"),functions);
-                p.freezeMetadata(o.optString("name"),o.optString("version"),o.optString("zone"));
+                p.freezeMetadata(o.optString("name"),o.optString("version"),o.optString("zone"),o.optString("edition"));
                 return p;
             }
         } catch (org.json.JSONException | IllegalArgumentException ignored) {
@@ -42,6 +42,7 @@ final class ProgressStore {
             o.put("name",p.completedName());
             o.put("version",p.completedVersion());
             o.put("zone",p.completedZone());
+            o.put("edition",p.completedEdition());
             String key = "daily:" + p.day;
             String value = o.toString();
             if (!value.equals(prefs.getString(key,null))) prefs.edit().putString(key,value).apply();
