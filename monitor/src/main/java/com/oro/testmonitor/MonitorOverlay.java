@@ -108,6 +108,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
 
     @Override public void onState(DailyProgress p, ActivityMonitor.State state, boolean justCompleted) {
         if(disposed) return;
+        if (progress != null && !progress.day.equals(p.day) && card != null) card.dismiss();
         progress=p;
         int color;
         int description;
@@ -143,11 +144,18 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             text.append("\n✓ ").append(label==null?key:label);
         }
         Date end=new Date(progress.completedAt());
-        text.append("\n\n").append(host.getString(R.string.oro_monitor_date,DateFormat.getDateInstance(DateFormat.MEDIUM).format(end)));
-        text.append("\n").append(host.getString(R.string.oro_monitor_time,DateFormat.getTimeInstance(DateFormat.MEDIUM).format(end)));
-        text.append("\n").append(host.getString(R.string.oro_monitor_version,appVersion()));
+        DateFormat dateFormat=DateFormat.getDateInstance(DateFormat.MEDIUM);
+        DateFormat timeFormat=DateFormat.getTimeInstance(DateFormat.MEDIUM);
+        if (!progress.completedZone().isEmpty()) {
+            java.util.TimeZone zone=java.util.TimeZone.getTimeZone(progress.completedZone());
+            dateFormat.setTimeZone(zone);
+            timeFormat.setTimeZone(zone);
+        }
+        text.append("\n\n").append(host.getString(R.string.oro_monitor_date,dateFormat.format(end)));
+        text.append("\n").append(host.getString(R.string.oro_monitor_time,timeFormat.format(end)));
+        text.append("\n").append(host.getString(R.string.oro_monitor_version,progress.completedVersion().isEmpty()?appVersion():progress.completedVersion()));
         card=new AlertDialog.Builder(host)
-            .setTitle(host.getApplicationInfo().loadLabel(host.getPackageManager()))
+            .setTitle(progress.completedName().isEmpty()?host.getApplicationInfo().loadLabel(host.getPackageManager()):progress.completedName())
             .setMessage(text.toString())
             .setPositiveButton(R.string.oro_monitor_close,null).create();
         card.show();
