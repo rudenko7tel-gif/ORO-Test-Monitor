@@ -23,8 +23,10 @@ public final class ActivityMonitor {
     public interface Listener {
         void onState(DailyProgress progress, State state, boolean justCompleted);
     }
+    public enum Edition { FREE, PRO, UNSPECIFIED }
     public enum State { RUNNING, IDLE, OFFLINE, PAUSED, COMPLETE }
     private final Activity host;
+    private final java.util.function.Supplier<Edition> editionProvider;
     private final Listener listener;
     private final ProgressStore store;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -46,6 +48,11 @@ public final class ActivityMonitor {
     };
 
     public ActivityMonitor(Activity host, Listener listener) {
+        this(host, listener, () -> Edition.UNSPECIFIED);
+    }
+
+    public ActivityMonitor(Activity host, Listener listener, java.util.function.Supplier<Edition> editionProvider) {
+        this.editionProvider = Objects.requireNonNull(editionProvider);
         this.host = Objects.requireNonNull(host);
         this.listener = Objects.requireNonNull(listener);
         store = new ProgressStore(host);
@@ -55,6 +62,12 @@ public final class ActivityMonitor {
         progress = store.load(today());
     }
 
+    private String currentEdition() {
+        try {
+            Edition edition = editionProvider.get();
+            return edition == null || edition == Edition.UNSPECIFIED ? "" : edition.name();
+        } catch (RuntimeException ignored) { return ""; }
+    }
     private String today() { return LocalDate.now().toString(); }
     private boolean online() {
         if (network == null) return false;
@@ -113,7 +126,7 @@ public final class ActivityMonitor {
                 if (v != null) version = v;
             } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
             progress.freezeMetadata(host.getApplicationInfo().loadLabel(host.getPackageManager()).toString(),
-                version, java.util.TimeZone.getDefault().getID());
+                version, java.util.TimeZone.getDefault().getID(), currentEdition());
         }
         if (completed || now-lastSave >= 1000) {
             store.save(progress);
