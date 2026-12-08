@@ -69,4 +69,22 @@ public class DailyProgressTest {
         p.tick(10000,110000,true);
         assertEquals(0,p.activeMs());
     }
+
+    @Test public void editionFrozenAtCompletion() {
+        DailyProgress p=new DailyProgress("2026-12-08",120,120000,123456,
+            java.util.Collections.emptyList());
+        p.freezeMetadata("Demo","1.0","UTC","FREE");
+        p.freezeMetadata("Demo","1.0","UTC","PRO");
+        assertEquals("FREE",p.completedEdition());
+        DailyProgress restored=new DailyProgress(p.day,p.targetSeconds,p.activeMs(),
+            p.completedAt(),p.functions());
+        restored.freezeMetadata(p.completedName(),p.completedVersion(),p.completedZone(),p.completedEdition());
+        assertEquals("FREE",restored.completedEdition());
+    }
+    @Test public void optionalEditionIsNotInvented() {
+        DailyProgress p=new DailyProgress("2026-12-08",120,120000,123456,
+            java.util.Collections.emptyList());
+        p.freezeMetadata("Demo","1.0","UTC","UNSPECIFIED");
+        assertEquals("",p.completedEdition());
+    }
 }
