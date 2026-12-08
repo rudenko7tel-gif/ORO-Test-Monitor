@@ -18,10 +18,10 @@ jobs:
         with:
           gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
       - name: Test, lint and build
-        run: gradle --no-daemon :monitor:testDebugUnitTest :monitor:lintDebug :monitor:assembleDebug
+        run: gradle --no-daemon :monitor:testDebugUnitTest :monitor:lintDebug :monitor:assembleDebug :demo:assembleDebug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -29,3 +29,4 @@ jobs:
           path: |
             monitor/build/outputs/aar/
             monitor/build/reports/
+            demo/build/outputs/apk/debug/
