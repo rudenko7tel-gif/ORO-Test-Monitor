@@ -87,4 +87,21 @@ public class DailyProgressTest {
         p.freezeMetadata("Demo","1.0","UTC","UNSPECIFIED");
         assertEquals("",p.completedEdition());
     }
+
+    @Test public void dayNumberOnlyForCompletedProgress() {
+        DailyProgress p=DailyProgress.fresh("2026-12-08",new Random(5));
+        p.freezeDayNumber(1);
+        assertEquals(0,p.completedDayNumber());
+    }
+    @Test public void completedDayNumberIsImmutable() {
+        DailyProgress p=new DailyProgress("2026-12-08",120,120000,123456,
+            java.util.Collections.emptyList());
+        p.freezeDayNumber(3);
+        p.freezeDayNumber(4);
+        assertEquals(3,p.completedDayNumber());
+        DailyProgress restored=new DailyProgress(p.day,p.targetSeconds,p.activeMs(),
+            p.completedAt(),p.functions());
+        restored.freezeDayNumber(p.completedDayNumber());
+        assertEquals(3,restored.completedDayNumber());
+    }
 }
