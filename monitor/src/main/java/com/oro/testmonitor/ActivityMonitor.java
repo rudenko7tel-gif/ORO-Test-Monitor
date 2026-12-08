@@ -31,12 +31,15 @@ public final class ActivityMonitor {
     private final ConnectivityManager network;
     private final PowerManager power;
     private final KeyguardManager keyguard;
+    private static ActivityMonitor owner;
+    private final java.util.Set<android.view.Window> dialogWindows =
+        java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private DailyProgress progress;
     private boolean resumed, destroyed;
     private long lastSave;
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
-            if (!resumed || destroyed) return;
+            if (!resumed || destroyed || owner != this) return;
             update();
             if (resumed && !destroyed) handler.postDelayed(this,250);
         }
@@ -66,15 +69,38 @@ public final class ActivityMonitor {
             && keyguard != null && !keyguard.isKeyguardLocked()
             && display != null && display.getState() == Display.STATE_ON;
     }
+    private boolean ownWindowFocused() {
+        if (host.hasWindowFocus()) return true;
+        for (android.view.Window window : dialogWindows) {
+            android.view.View decor = window.peekDecorView();
+            if (decor != null && decor.isShown() && decor.hasWindowFocus()) return true;
+        }
+        return false;
+    }
+
+    /** Register only a dialog belonging to this Activity; unregister on dismissal. */
+    public void registerDialog(android.app.Dialog dialog) {
+        if (dialog.getWindow() != null) dialogWindows.add(dialog.getWindow());
+    }
+    public void unregisterDialog(android.app.Dialog dialog) {
+        dialogWindows.remove(dialog.getWindow());
+    }
+    /** Forward actual touch, key or editing events from registered dialogs. */
+    public void onDialogInteraction(android.app.Dialog dialog) {
+        android.view.Window window = dialog.getWindow();
+        if (window != null && dialogWindows.contains(window) && dialog.isShowing()
+            && window.getDecorView().hasWindowFocus()) onUserInteraction();
+    }
+
     private void update() {
-        if (destroyed) return;
+        if (destroyed || owner != this) return;
         String day = today();
         if (!day.equals(progress.day)) {
             store.save(progress);
             progress = store.load(day);
         }
         long now = SystemClock.elapsedRealtime();
-        boolean focused = resumed && host.hasWindowFocus()
+        boolean focused = resumed && ownWindowFocused()
             && screenAvailable();
         boolean connected = online();
         boolean before = progress.isComplete();
@@ -100,7 +126,10 @@ public final class ActivityMonitor {
     }
 
     public void onResume() {
-        if (destroyed || resumed) return;
+        if (destroyed || (resumed && owner == this)) return;
+        if (owner != null && owner != this) owner.onPause();
+        owner = this;
+        progress = store.load(today());
         resumed=true;
         progress.pause();
         handler.post(ticker);
@@ -110,16 +139,19 @@ public final class ActivityMonitor {
         resumed=false;
         handler.removeCallbacks(ticker);
         progress.pause();
-        store.save(progress);
+        if (owner == this) {
+            store.save(progress);
+            owner = null;
+        }
     }
-    public void onDestroy() { onPause(); destroyed=true; }
+    public void onDestroy() { onPause(); dialogWindows.clear(); destroyed=true; }
     public void onUserInteraction() {
-        if (!resumed || destroyed) return;
+        if (!resumed || destroyed || owner != this) return;
         update();
         progress.interaction(SystemClock.elapsedRealtime());
     }
     public void functionUsed(String stableKey) {
-        if (!resumed || destroyed) return;
+        if (!resumed || destroyed || owner != this) return;
         update();
         progress.functionUsed(stableKey);
         store.save(progress);
