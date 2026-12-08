@@ -179,6 +179,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         text.append("\n\n").append(host.getString(R.string.oro_monitor_date,dateFormat.format(end)));
         text.append("\n").append(host.getString(R.string.oro_monitor_time,timeFormat.format(end)));
         text.append("\n").append(host.getString(R.string.oro_monitor_version,progress.completedVersion().isEmpty()?appVersion():progress.completedVersion()));
+        if (!progress.completedEdition().isEmpty()) text.append(" — ").append(progress.completedEdition());
         card=new AlertDialog.Builder(host)
             .setTitle(progress.completedName().isEmpty()?host.getApplicationInfo().loadLabel(host.getPackageManager()):progress.completedName())
             .setMessage(text.toString())
