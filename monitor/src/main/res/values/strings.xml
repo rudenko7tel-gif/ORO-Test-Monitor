@@ -11,4 +11,5 @@
     <string name="oro_monitor_offline">No internet connection</string>
     <string name="oro_monitor_idle">Paused due to inactivity</string>
     <string name="oro_monitor_paused">Activity paused</string>
+    <string name="oro_monitor_day_number">(Day %1$d)</string>
 </resources>
