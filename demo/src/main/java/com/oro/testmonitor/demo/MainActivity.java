@@ -23,34 +23,34 @@ public final class MainActivity extends Activity {
         scroll.addView(layout);
         setContentView(scroll);
         TextView heading=new TextView(this);
-        heading.setText("ORO Test Monitor — demo\nLocal activity summary. No purchases or analytics.");
+        heading.setText(R.string.demo_heading);
         heading.setTextSize(20);
         layout.addView(heading);
         pro=new Switch(this);
-        pro.setText("Simulate PRO (demo only)");
+        pro.setText(R.string.demo_pro);
         pro.setChecked(getPreferences(0).getBoolean("demo_pro",false));
         layout.addView(pro);
         pro.setOnCheckedChangeListener((v,checked)->getPreferences(0).edit().putBoolean("demo_pro",checked).apply());
         EditText input=new EditText(this);
-        input.setHint("Type a note");
+        input.setHint(R.string.demo_hint);
         layout.addView(input);
         result=new TextView(this);
         layout.addView(result);
         Button save=new Button(this);
-        save.setText("Save note in memory");
+        save.setText(R.string.demo_save);
         save.setOnClickListener(v->{
             result.setText(input.getText().toString());
             monitor.functionUsed("Save note");
         });
         layout.addView(save);
         Button clear=new Button(this);
-        clear.setText("Clear note");
+        clear.setText(R.string.demo_clear);
         clear.setOnClickListener(v->{
             input.setText("");result.setText("");monitor.functionUsed("Clear note");
         });
         layout.addView(clear);
         Button dialog=new Button(this);
-        dialog.setText("Open internal dialog");
+        dialog.setText(R.string.demo_dialog);
         dialog.setOnClickListener(v->openDialog());
         layout.addView(dialog);
         input.addTextChangedListener(new android.text.TextWatcher(){
@@ -62,14 +62,24 @@ public final class MainActivity extends Activity {
             }
             public void afterTextChanged(android.text.Editable e){}
         });
-        overlay=new MonitorOverlay(this,key->key);
+        overlay=new MonitorOverlay(this,this::functionLabel);
         monitor=new ActivityMonitor(this,overlay,()->pro.isChecked()?ActivityMonitor.Edition.PRO:ActivityMonitor.Edition.FREE);
     }
+    private String functionLabel(String key) {
+        switch(key) {
+            case "Save note": return getString(R.string.demo_fn_save);
+            case "Clear note": return getString(R.string.demo_fn_clear);
+            case "Edit note": return getString(R.string.demo_fn_edit);
+            case "Choose option": return getString(R.string.demo_fn_choose);
+            case "Open dialog": return getString(R.string.demo_fn_dialog);
+            default: return key;
+        }
+    }
     private void openDialog(){
-        AlertDialog d=new AlertDialog.Builder(this).setTitle("Internal dialog")
-            .setSingleChoiceItems(new String[]{"Option A","Option B"},0,(di,i)->{
+        AlertDialog d=new AlertDialog.Builder(this).setTitle(R.string.demo_dialog_title)
+            .setSingleChoiceItems(new String[]{getString(R.string.demo_option_a),getString(R.string.demo_option_b)},0,(di,i)->{
                 monitor.onDialogInteraction((AlertDialog)di); monitor.functionUsed("Choose option");
-            }).setPositiveButton("Close",null).create();
+            }).setPositiveButton(R.string.demo_close,null).create();
         d.setOnDismissListener(di->monitor.unregisterDialog(d));
         monitor.registerDialog(d);
         d.show();
