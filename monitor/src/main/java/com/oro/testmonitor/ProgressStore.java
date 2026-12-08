@@ -13,22 +13,38 @@ final class ProgressStore {
         prefs = context.getSharedPreferences("oro_test_monitor", Context.MODE_PRIVATE);
     }
     DailyProgress load(String day) {
-        if (day.equals(prefs.getString("day", ""))) {
-            try {
-                JSONArray a = new JSONArray(prefs.getString("functions", "[]"));
+        try {
+            String raw = prefs.getString("daily:" + day, null);
+            if (raw != null) {
+                org.json.JSONObject o = new org.json.JSONObject(raw);
+                JSONArray a = o.getJSONArray("functions");
                 ArrayList<String> functions = new ArrayList<>();
                 for (int i=0; i<a.length(); i++) functions.add(a.getString(i));
-                return new DailyProgress(day, prefs.getInt("target",120),
-                    prefs.getLong("active",0), prefs.getLong("completed",0), functions);
-            } catch (Exception ignored) { /* recover invalid local state */ }
+                DailyProgress p = new DailyProgress(day,o.getInt("target"),
+                    o.getLong("active"),o.getLong("completed"),functions);
+                p.freezeMetadata(o.optString("name"),o.optString("version"),o.optString("zone"));
+                return p;
+            }
+        } catch (org.json.JSONException | IllegalArgumentException ignored) {
+            // Recover invalid local state.
         }
         DailyProgress p = DailyProgress.fresh(day, new Random());
         save(p);
         return p;
     }
     void save(DailyProgress p) {
-        prefs.edit().putString("day",p.day).putInt("target",p.targetSeconds)
-            .putLong("active",p.activeMs()).putLong("completed",p.completedAt())
-            .putString("functions",new JSONArray(p.functions()).toString()).apply();
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("target",p.targetSeconds);
+            o.put("active",p.activeMs());
+            o.put("completed",p.completedAt());
+            o.put("functions",new JSONArray(p.functions()));
+            o.put("name",p.completedName());
+            o.put("version",p.completedVersion());
+            o.put("zone",p.completedZone());
+            String key = "daily:" + p.day;
+            String value = o.toString();
+            if (!value.equals(prefs.getString(key,null))) prefs.edit().putString(key,value).apply();
+        } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
     }
 }
