@@ -41,7 +41,7 @@ public final class ActivityMonitor {
     private long lastSave;
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
-            if (!resumed || destroyed || owner != this) return;
+            if (!resumed || destroyed || owner != ActivityMonitor.this) return;
             update();
             if (resumed && !destroyed) handler.postDelayed(this,250);
         }
