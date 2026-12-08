@@ -80,6 +80,15 @@ public final class ActivityMonitor {
         boolean before = progress.isComplete();
         progress.tick(now,System.currentTimeMillis(),focused && connected);
         boolean completed = !before && progress.isComplete();
+        if (completed) {
+            String version = "—";
+            try {
+                String v = host.getPackageManager().getPackageInfo(host.getPackageName(),0).versionName;
+                if (v != null) version = v;
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
+            progress.freezeMetadata(host.getApplicationInfo().loadLabel(host.getPackageManager()).toString(),
+                version, java.util.TimeZone.getDefault().getID());
+        }
         if (completed || now-lastSave >= 1000) {
             store.save(progress);
             lastSave=now;
