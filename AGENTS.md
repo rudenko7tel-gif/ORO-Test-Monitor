@@ -9,11 +9,11 @@ Create a dedicated Google Play tester branch named `google-play-test` from the v
 | Branch | Display suffix | Monitor | Billing |
 |---|---|---|---|
 | test | test | enabled | no store billing; local development adapter only |
-| google-play-test | * | enabled | genuine Google Play Billing |
+| google-play-test | TK | enabled | genuine Google Play Billing |
 | google-play | Google Play | absent | genuine Google Play Billing |
 | aptoide | Aptoide | absent | Aptoide billing |
 
-Use Git-safe branch names. The literal asterisk is a display/versionName marker, not a filesystem name or Git ref. Use STAR in actual artifact names, e.g. PDF Annotator ORO v1.3113 STAR.aab. Do not silently rename existing branches; report existing mappings and conflicts.
+Use Git-safe branch names. Use TK (Telegram channel) in versionName and artifact names, e.g. PDF Annotator ORO v1.3113 TK.aab. Do not use the literal asterisk. Do not silently rename existing branches; report existing mappings and conflicts.
 
 Only use real entitlement state in Google Play test builds; do not grant fake purchases or simulate engagement. Personal test adapters must never be shipped to a store. Inform testers about the voluntary monitor, and accurately describe its purpose to reviewers when relevant. The local summary does not certify Google Play eligibility or consecutive testing days.
 
