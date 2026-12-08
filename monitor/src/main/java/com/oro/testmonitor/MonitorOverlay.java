@@ -177,6 +177,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             timeFormat.setTimeZone(zone);
         }
         text.append("\n\n").append(host.getString(R.string.oro_monitor_date,dateFormat.format(end)));
+        if (progress.completedDayNumber()>0) text.append(" ").append(host.getString(R.string.oro_monitor_day_number,progress.completedDayNumber()));
         text.append("\n").append(host.getString(R.string.oro_monitor_time,timeFormat.format(end)));
         text.append("\n").append(host.getString(R.string.oro_monitor_version,progress.completedVersion().isEmpty()?appVersion():progress.completedVersion()));
         if (!progress.completedEdition().isEmpty()) text.append(" — ").append(progress.completedEdition());
