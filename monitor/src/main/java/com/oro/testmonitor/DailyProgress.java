@@ -1,0 +1,68 @@
+package com.oro.testmonitor;
+
+import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Local activity state. All calls must run on the same thread. */
+public final class DailyProgress {
+    public static final long IDLE_MS = 30_000L;
+    public final String day;
+    public final int targetSeconds;
+    private long activeMs;
+    private long completedAt;
+    private long lastTick = -1;
+    private long lastInteraction = -1;
+    private boolean wasEligible;
+    private final LinkedHashSet<String> functions = new LinkedHashSet<>();
+
+    public DailyProgress(String day, int targetSeconds, long activeMs,
+                         long completedAt, List<String> functions) {
+        if (targetSeconds < 120 || targetSeconds > 180 || targetSeconds % 5 != 0)
+            throw new IllegalArgumentException("Invalid target");
+        this.day = day;
+        this.targetSeconds = targetSeconds;
+        this.activeMs = Math.max(0, Math.min(activeMs, targetSeconds * 1000L));
+        this.completedAt = completedAt;
+        this.functions.addAll(functions);
+    }
+
+    public static DailyProgress fresh(String day, Random random) {
+        return new DailyProgress(day, 120 + 5 * random.nextInt(13), 0, 0,
+            new ArrayList<>());
+    }
+
+    public void interaction(long elapsed) { lastInteraction = elapsed; }
+
+    public void functionUsed(String key) {
+        if (!isComplete() && key != null && !key.trim().isEmpty()) functions.add(key);
+    }
+
+    public void tick(long elapsed, long wallTime, boolean eligible) {
+        if (!isComplete() && wasEligible && eligible && lastTick >= 0
+            && lastInteraction >= 0 && elapsed >= lastTick) {
+            // Never credit large gaps caused by sleeping, blocked UI, or process suspension.
+            long end = Math.min(elapsed, lastInteraction + IDLE_MS);
+            long delta = end - Math.max(lastTick, lastInteraction);
+            if (elapsed - lastTick <= 2000L && delta > 0) {
+                activeMs = Math.min(targetSeconds * 1000L, activeMs + delta);
+                if (activeMs == targetSeconds * 1000L) completedAt = wallTime;
+            }
+        }
+        lastTick = elapsed;
+        wasEligible = eligible;
+    }
+
+    public void pause() { lastTick = -1; wasEligible = false; lastInteraction = -1; }
+    public boolean isIdle(long elapsed) {
+        return lastInteraction < 0 || elapsed - lastInteraction >= IDLE_MS;
+    }
+    public boolean isComplete() { return completedAt > 0; }
+    public long activeMs() { return activeMs; }
+    public long completedAt() { return completedAt; }
+    public int remainingSeconds() {
+        return (int)((targetSeconds * 1000L - activeMs + 999L) / 1000L);
+    }
+    public List<String> functions() { return new ArrayList<>(functions); }
+}
