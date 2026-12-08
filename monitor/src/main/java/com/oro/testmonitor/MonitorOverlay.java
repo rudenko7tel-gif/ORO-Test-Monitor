@@ -28,6 +28,9 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     private DailyProgress progress;
     private AlertDialog card;
     private boolean disposed;
+    private ActivityMonitor.State lastState;
+    private String lastValue;
+    private static final String CHIP_TAG = "com.oro.testmonitor.indicator";
     private float downX, downY, startX, startY;
     private boolean dragging;
     private final int slop;
@@ -38,9 +41,12 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         this.host = host;
         this.labels = labels;
         root = host.findViewById(android.R.id.content);
+        View existing = root.findViewWithTag(CHIP_TAG);
+        if (existing != null) throw new IllegalStateException("MonitorOverlay already attached");
         prefs = host.getSharedPreferences("oro_test_monitor_ui", Context.MODE_PRIVATE);
         slop = ViewConfiguration.get(host).getScaledTouchSlop();
         chip = new TextView(host);
+        chip.setTag(CHIP_TAG);
         chip.setGravity(Gravity.CENTER);
         chip.setTextColor(Color.WHITE);
         chip.setTextSize(15);
@@ -64,17 +70,32 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         d.setCornerRadius(dp(24));
         return d;
     }
-    private float maxX() { return Math.max(0,root.getWidth()-chip.getWidth()); }
-    private float maxY() { return Math.max(0,root.getHeight()-chip.getHeight()); }
+    // Limit movement to the intersection of the content area and visible safe window.
+    private android.graphics.Rect safeBounds() {
+        android.graphics.Rect visible = new android.graphics.Rect();
+        root.getWindowVisibleDisplayFrame(visible);
+        int[] location = new int[2];
+        root.getLocationOnScreen(location);
+        visible.offset(-location[0], -location[1]);
+        if (!visible.intersect(0,0,root.getWidth(),root.getHeight()))
+            visible.set(0,0,root.getWidth(),root.getHeight());
+        return visible;
+    }
+    private float minX() { return safeBounds().left; }
+    private float minY() { return safeBounds().top; }
+    private float maxX() { return Math.max(minX(),safeBounds().right-chip.getWidth()); }
+    private float maxY() { return Math.max(minY(),safeBounds().bottom-chip.getHeight()); }
+    private float limitX(float x) { return Math.max(minX(),Math.min(x,maxX())); }
+    private float limitY(float y) { return Math.max(minY(),Math.min(y,maxY())); }
     private float clamp(float n,float max) { return Math.max(0,Math.min(n,max)); }
     private void restorePosition() {
         if(disposed || dragging || chip.getWidth()==0 || root.getWidth()==0) return;
-        chip.setTranslationX(clamp(prefs.getFloat("x",0.95f),1)*maxX());
-        chip.setTranslationY(clamp(prefs.getFloat("y",0.12f),1)*maxY());
+        chip.setTranslationX(minX()+clamp(prefs.getFloat("x",0.95f),1)*(maxX()-minX()));
+        chip.setTranslationY(minY()+clamp(prefs.getFloat("y",0.12f),1)*(maxY()-minY()));
     }
     private void savePosition() {
-        prefs.edit().putFloat("x",maxX()==0?0:chip.getTranslationX()/maxX())
-            .putFloat("y",maxY()==0?0:chip.getTranslationY()/maxY()).apply();
+        prefs.edit().putFloat("x",maxX()==minX()?0:clamp((chip.getTranslationX()-minX())/(maxX()-minX()),1))
+            .putFloat("y",maxY()==minY()?0:clamp((chip.getTranslationY()-minY())/(maxY()-minY()),1)).apply();
     }
     private boolean touch(MotionEvent e) {
         switch(e.getActionMasked()) {
@@ -88,8 +109,8 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
                 float dx=e.getRawX()-downX, dy=e.getRawY()-downY;
                 if(Math.hypot(dx,dy)>slop) dragging=true;
                 if(dragging) {
-                    chip.setTranslationX(clamp(startX+dx,maxX()));
-                    chip.setTranslationY(clamp(startY+dy,maxY()));
+                    chip.setTranslationX(limitX(startX+dx));
+                    chip.setTranslationY(limitY(startY+dy));
                 }
                 return true;
             case MotionEvent.ACTION_UP:
@@ -121,9 +142,13 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         }
         int seconds=p.remainingSeconds();
         String value=p.isComplete()?"✓":String.format(Locale.getDefault(),"%d:%02d",seconds/60,seconds%60);
-        chip.setText(value);
-        chip.setBackground(background(color));
-        chip.setContentDescription(host.getString(description)+" "+value);
+        if (state != lastState || !value.equals(lastValue)) {
+            chip.setText(value);
+            chip.setBackground(background(color));
+            chip.setContentDescription(host.getString(description)+" "+value);
+            lastState=state;
+            lastValue=value;
+        }
         if(justCompleted) showCard();
     }
 
