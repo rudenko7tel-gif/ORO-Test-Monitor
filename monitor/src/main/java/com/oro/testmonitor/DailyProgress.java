@@ -15,6 +15,7 @@ public final class DailyProgress {
     private String completedName = "";
     private String completedVersion = "";
     private String completedZone = "";
+    private String completedEdition = "";
     private long lastTick = -1;
     private long lastInteraction = -1;
     private boolean wasEligible;
@@ -37,12 +38,17 @@ public final class DailyProgress {
     }
 
     public void freezeMetadata(String name, String version, String zone) {
+        freezeMetadata(name, version, zone, "");
+    }
+    public void freezeMetadata(String name, String version, String zone, String edition) {
         if (isComplete() && completedZone.isEmpty()) {
             completedName = name; completedVersion = version; completedZone = zone;
+            completedEdition = "PRO".equals(edition) || "FREE".equals(edition) ? edition : "";
         }
     }
     public String completedName() { return completedName; }
     public String completedVersion() { return completedVersion; }
+    public String completedEdition() { return completedEdition; }
     public String completedZone() { return completedZone; }
 
     public void interaction(long elapsed) { lastInteraction = elapsed; }
