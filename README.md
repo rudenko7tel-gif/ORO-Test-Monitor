@@ -22,4 +22,4 @@ Version 0.2 adds a count of unique completed days. Version 0.1 demo was tested o
 - [AI coding agent instructions / Инструкция для ИИ](AGENTS.md)
 - [Android integration guide / Руководство по подключению](docs/INTEGRATION.md)
 
-Maintain separate personal test, Google Play tester, Google Play production and Aptoide branches in host repositories. The monitor belongs only in the two test variants. Production builds must omit it completely. The tester versionName has a literal * marker; portable filenames use STAR instead.
+Maintain separate personal test, Google Play tester, Google Play production and Aptoide branches in host repositories. The monitor belongs only in the two test variants. Production builds must omit it completely. The tester versionName and portable filenames use TK (Telegram channel).
