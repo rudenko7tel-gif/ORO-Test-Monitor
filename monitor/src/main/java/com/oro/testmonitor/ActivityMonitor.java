@@ -1,6 +1,8 @@
 package com.oro.testmonitor;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.view.Display;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -28,6 +30,7 @@ public final class ActivityMonitor {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ConnectivityManager network;
     private final PowerManager power;
+    private final KeyguardManager keyguard;
     private DailyProgress progress;
     private boolean resumed, destroyed;
     private long lastSave;
@@ -45,6 +48,7 @@ public final class ActivityMonitor {
         store = new ProgressStore(host);
         network = (ConnectivityManager) host.getSystemService(Context.CONNECTIVITY_SERVICE);
         power = (PowerManager) host.getSystemService(Context.POWER_SERVICE);
+        keyguard = (KeyguardManager) host.getSystemService(Context.KEYGUARD_SERVICE);
         progress = store.load(today());
     }
 
@@ -56,6 +60,12 @@ public final class ActivityMonitor {
         return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
     }
+    private boolean screenAvailable() {
+        Display display = host.getWindow().getDecorView().getDisplay();
+        return power != null && power.isInteractive()
+            && keyguard != null && !keyguard.isKeyguardLocked()
+            && display != null && display.getState() == Display.STATE_ON;
+    }
     private void update() {
         if (destroyed) return;
         String day = today();
@@ -65,7 +75,7 @@ public final class ActivityMonitor {
         }
         long now = SystemClock.elapsedRealtime();
         boolean focused = resumed && host.hasWindowFocus()
-            && power != null && power.isInteractive();
+            && screenAvailable();
         boolean connected = online();
         boolean before = progress.isComplete();
         progress.tick(now,System.currentTimeMillis(),focused && connected);
