@@ -40,4 +40,33 @@ public class DailyProgressTest {
         p.functionUsed("later");p.tick(400000,500000,true);
         assertEquals(end,p.completedAt());assertEquals(2,p.functions().size());
     }
+
+    @Test public void resumeDoesNotCreditBackground() {
+        DailyProgress p=DailyProgress.fresh("2026-12-08",new Random(3));
+        p.interaction(0);
+        p.tick(0,100000,true);
+        p.tick(1000,101000,true);
+        p.pause();
+        p.tick(60000,160000,true);
+        p.tick(61000,161000,true);
+        assertEquals(1000,p.activeMs());
+    }
+    @Test public void frozenMetadataSurvivesReconstruction() {
+        DailyProgress p=new DailyProgress("2026-12-08",120,120000,123456,
+            java.util.Arrays.asList("open","save"));
+        p.freezeMetadata("Demo","1.0","Europe/Berlin");
+        p.freezeMetadata("Changed","2.0","UTC");
+        assertEquals("Demo",p.completedName());
+        assertEquals("1.0",p.completedVersion());
+        assertEquals("Europe/Berlin",p.completedZone());
+        assertEquals(123456,p.completedAt());
+        assertEquals(0,p.remainingSeconds());
+    }
+    @Test public void stalledUiDoesNotCreditLongGap() {
+        DailyProgress p=DailyProgress.fresh("2026-12-08",new Random(4));
+        p.interaction(0);
+        p.tick(0,100000,true);
+        p.tick(10000,110000,true);
+        assertEquals(0,p.activeMs());
+    }
 }
