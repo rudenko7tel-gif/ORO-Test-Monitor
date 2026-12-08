@@ -35,6 +35,8 @@ public final class DailyProgress {
 
     public void interaction(long elapsed) { lastInteraction = elapsed; }
 
+    /** Call tick before interaction to account for the preceding interval. */
+
     public void functionUsed(String key) {
         if (!isComplete() && key != null && !key.trim().isEmpty()) functions.add(key);
     }
