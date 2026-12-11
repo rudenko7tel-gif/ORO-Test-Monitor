@@ -4,7 +4,13 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -141,11 +147,12 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             default: color=0xff616161; description=R.string.oro_monitor_paused;
         }
         int seconds=p.remainingSeconds();
-        String value=p.isComplete()?"✓":String.format(Locale.getDefault(),"%d:%02d",seconds/60,seconds%60);
+        String value=p.isComplete()?"":String.format(Locale.getDefault(),"%d:%02d",seconds/60,seconds%60);
         if (state != lastState || !value.equals(lastValue)) {
             chip.setText(value);
+            chip.setForeground(p.isComplete()?new CheckDrawable():null);
             chip.setBackground(background(color));
-            chip.setContentDescription(host.getString(description)+" "+value);
+            chip.setContentDescription(value.isEmpty()?host.getString(description):host.getString(description)+" "+value);
             lastState=state;
             lastValue=value;
         }
@@ -166,7 +173,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         if(progress.functions().isEmpty()) text.append("\n").append(host.getString(R.string.oro_monitor_no_functions));
         for(String key:progress.functions()) {
             String label=labels==null?key:labels.apply(key);
-            text.append("\n✓ ").append(label==null?key:label);
+            text.append("\n- ").append(label==null?key:label);
         }
         Date end=new Date(progress.completedAt());
         DateFormat dateFormat=DateFormat.getDateInstance(DateFormat.MEDIUM);
@@ -192,5 +199,30 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         if(card!=null) card.dismiss();
         root.removeOnLayoutChangeListener(layoutListener);
         root.removeView(chip);
+    }
+
+    /** Галочка завершения, нарисованная линиями: без символов Unicode, одинаково на любом устройстве. */
+    private static final class CheckDrawable extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        CheckDrawable() {
+            paint.setColor(Color.WHITE);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+        }
+        @Override public void draw(Canvas c) {
+            float w = getBounds().width(), h = getBounds().height(), u = Math.min(w, h);
+            float cx = getBounds().exactCenterX(), cy = getBounds().exactCenterY();
+            paint.setStrokeWidth(u * 0.09f);
+            path.reset();
+            path.moveTo(cx - u * 0.17f, cy + u * 0.01f);
+            path.lineTo(cx - u * 0.05f, cy + u * 0.13f);
+            path.lineTo(cx + u * 0.19f, cy - u * 0.13f);
+            c.drawPath(path, paint);
+        }
+        @Override public void setAlpha(int a) { paint.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter f) { paint.setColorFilter(f); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }
