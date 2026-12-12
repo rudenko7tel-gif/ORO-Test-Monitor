@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.7.3" type="partial_results">
+    <map id="UnsafeImplicitIntentLaunch">
+    </map>
+    <map id="UnusedResources">
+        <entry
+            name="model"
+            string="string[oro_monitor_congratulations(U),oro_monitor_functions(U),oro_monitor_no_functions(U),oro_monitor_date(U),oro_monitor_time(U),oro_monitor_version(U),oro_monitor_close(U),oro_monitor_remaining(U),oro_monitor_rewards_desc(U)];;;;"/>
+    </map>
+
+</incidents>

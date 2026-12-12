@@ -1,0 +1,18 @@
+R_DEF: Internal format may change without notice
+local
+string demo_about
+string demo_clear
+string demo_close
+string demo_dialog
+string demo_dialog_title
+string demo_fn_choose
+string demo_fn_clear
+string demo_fn_dialog
+string demo_fn_edit
+string demo_fn_save
+string demo_heading
+string demo_hint
+string demo_option_a
+string demo_option_b
+string demo_pro
+string demo_save

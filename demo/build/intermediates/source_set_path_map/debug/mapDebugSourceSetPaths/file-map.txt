@@ -1,0 +1,8 @@
+com.oro.testmonitor.demo-pngs-0 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/build/generated/res/pngs/debug
+com.oro.testmonitor.demo-resValues-1 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/build/generated/res/resValues/debug
+com.oro.testmonitor.demo-packageDebugResources-2 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.oro.testmonitor.demo-packageDebugResources-3 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.oro.testmonitor.demo-debug-4 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/build/intermediates/merged_res/debug/mergeDebugResources
+com.oro.testmonitor.demo-debug-5 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/debug/res
+com.oro.testmonitor.demo-main-6 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/res
+com.oro.testmonitor.demo-debug-7 /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/monitor/build/intermediates/packaged_res/debug/packageDebugResources

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_about">О приложении (удерживать: награды)</string>
+    <string name="demo_clear">Очистить заметку</string>
+    <string name="demo_close">Закрыть</string>
+    <string name="demo_dialog">Открыть диалоговое окно</string>
+    <string name="demo_dialog_title">Внутреннее диалоговое окно</string>
+    <string name="demo_fn_choose">Выбор параметра</string>
+    <string name="demo_fn_clear">Очистка заметки</string>
+    <string name="demo_fn_dialog">Открытие диалогового окна</string>
+    <string name="demo_fn_edit">Редактирование заметки</string>
+    <string name="demo_fn_save">Сохранение заметки</string>
+    <string name="demo_heading">ORO Test Monitor — демо\nЛокальный отчёт об активности. Без покупок и аналитики.</string>
+    <string name="demo_hint">Введите заметку</string>
+    <string name="demo_option_a">Вариант А</string>
+    <string name="demo_option_b">Вариант Б</string>
+    <string name="demo_pro">Режим PRO (только для демонстрации)</string>
+    <string name="demo_save">Сохранить заметку в памяти</string>
+    <string name="oro_monitor_close">Закрыть</string>
+    <string name="oro_monitor_congratulations">Отлично! Сегодня вы получили новый опыт!</string>
+    <string name="oro_monitor_date">Дата: %1$s</string>
+    <string name="oro_monitor_functions">Использованные функции:</string>
+    <string name="oro_monitor_no_functions">Нет зарегистрированных функций.</string>
+    <string name="oro_monitor_remaining">Задание дня: осталось %1$s</string>
+    <string name="oro_monitor_rewards_desc">Награды: %1$d из %2$d</string>
+    <string name="oro_monitor_time">Время: %1$s</string>
+    <string name="oro_monitor_version">Версия: %1$s</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_about">About (hold to open rewards)</string>
+    <string name="demo_clear">Clear note</string>
+    <string name="demo_close">Close</string>
+    <string name="demo_dialog">Open internal dialog</string>
+    <string name="demo_dialog_title">Internal dialog</string>
+    <string name="demo_fn_choose">Choose option</string>
+    <string name="demo_fn_clear">Clear note</string>
+    <string name="demo_fn_dialog">Open dialog</string>
+    <string name="demo_fn_edit">Edit note</string>
+    <string name="demo_fn_save">Save note</string>
+    <string name="demo_heading">ORO Test Monitor — demo\nLocal activity summary. No purchases or analytics.</string>
+    <string name="demo_hint">Type a note</string>
+    <string name="demo_option_a">Option A</string>
+    <string name="demo_option_b">Option B</string>
+    <string name="demo_pro">Simulate PRO (demo only)</string>
+    <string name="demo_save">Save note in memory</string>
+    <string name="oro_monitor_close">Close</string>
+    <string name="oro_monitor_congratulations">Excellent! You gained new experience today!</string>
+    <string name="oro_monitor_date">Date: %1$s</string>
+    <string name="oro_monitor_functions">Functions used:</string>
+    <string name="oro_monitor_no_functions">No functions recorded.</string>
+    <string name="oro_monitor_remaining">Today\'s task: %1$s left</string>
+    <string name="oro_monitor_rewards_desc">Rewards: %1$d of %2$d</string>
+    <string name="oro_monitor_time">Time: %1$s</string>
+    <string name="oro_monitor_version">Version: %1$s</string>
+</resources>

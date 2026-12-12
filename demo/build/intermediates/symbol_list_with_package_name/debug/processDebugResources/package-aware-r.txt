@@ -1,0 +1,26 @@
+com.oro.testmonitor.demo
+string demo_about
+string demo_clear
+string demo_close
+string demo_dialog
+string demo_dialog_title
+string demo_fn_choose
+string demo_fn_clear
+string demo_fn_dialog
+string demo_fn_edit
+string demo_fn_save
+string demo_heading
+string demo_hint
+string demo_option_a
+string demo_option_b
+string demo_pro
+string demo_save
+string oro_monitor_close
+string oro_monitor_congratulations
+string oro_monitor_date
+string oro_monitor_functions
+string oro_monitor_no_functions
+string oro_monitor_remaining
+string oro_monitor_rewards_desc
+string oro_monitor_time
+string oro_monitor_version

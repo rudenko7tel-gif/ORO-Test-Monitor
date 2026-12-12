@@ -1,0 +1,15 @@
+<libraries>
+  <library
+      name=":@@:monitor::debug"
+      jars="/home/runner/.gradle/caches/8.9/transforms/3a0f01dd83d41a207f7bddd41b20b77b/transformed/out/jars/classes.jar:/home/runner/.gradle/caches/8.9/transforms/3a0f01dd83d41a207f7bddd41b20b77b/transformed/out/jars/libs/R.jar"
+      resolved="ORO-Test-Monitor:monitor:unspecified"
+      folder="/home/runner/.gradle/caches/8.9/transforms/3a0f01dd83d41a207f7bddd41b20b77b/transformed/out"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
+</libraries>

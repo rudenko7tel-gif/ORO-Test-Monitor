@@ -1,0 +1,44 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.oro.testmonitor.demo"
+4    android:versionCode="2"
+5    android:versionName="0.2" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+11-->[:monitor] /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/monitor/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:7:5-79
+11-->[:monitor] /home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/monitor/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:7:22-76
+12
+13    <application
+13-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:2:5-9:19
+14        android:allowBackup="false"
+14-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:2:120-147
+15        android:debuggable="true"
+16        android:extractNativeLibs="false"
+17        android:label="ORO Test Monitor Demo"
+17-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:2:18-55
+18        android:theme="@android:style/Theme.Material.Light.NoActionBar" >
+18-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:2:56-119
+19        <activity
+19-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:3:9-8:20
+20            android:name="com.oro.testmonitor.demo.MainActivity"
+20-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:3:19-47
+21            android:exported="true" >
+21-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:3:48-71
+22            <intent-filter>
+22-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:4:13-7:29
+23                <action android:name="android.intent.action.MAIN" />
+23-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:5:17-68
+23-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:5:25-66
+24
+25                <category android:name="android.intent.category.LAUNCHER" />
+25-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:6:17-76
+25-->/home/runner/work/ORO-Test-Monitor/ORO-Test-Monitor/demo/src/main/AndroidManifest.xml:6:27-74
+26            </intent-filter>
+27        </activity>
+28    </application>
+29
+30</manifest>

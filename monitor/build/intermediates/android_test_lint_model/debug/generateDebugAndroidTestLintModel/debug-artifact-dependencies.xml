@@ -1,0 +1,14 @@
+<dependencies>
+  <compile
+      roots=":@@:monitor::debug">
+    <dependency
+        name=":@@:monitor::debug"
+        simpleName="ORO-Test-Monitor:monitor"/>
+  </compile>
+  <package
+      roots=":@@:monitor::debug">
+    <dependency
+        name=":@@:monitor::debug"
+        simpleName="ORO-Test-Monitor:monitor"/>
+  </package>
+</dependencies>

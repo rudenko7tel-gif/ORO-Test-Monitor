@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oro.testmonitor.RewardGestureTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T07:24:20" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="ccwTurnOf14IsNotEnough" classname="com.oro.testmonitor.RewardGestureTest" time="0.0"/>
+  <testcase name="clockwiseTurnNeverCounts" classname="com.oro.testmonitor.RewardGestureTest" time="0.001"/>
+  <testcase name="upOnScreenIsCounterClockwise" classname="com.oro.testmonitor.RewardGestureTest" time="0.0"/>
+  <testcase name="worksAcrossAngleWrapAround" classname="com.oro.testmonitor.RewardGestureTest" time="0.0"/>
+  <testcase name="ccwTurnOf15IsEnough" classname="com.oro.testmonitor.RewardGestureTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

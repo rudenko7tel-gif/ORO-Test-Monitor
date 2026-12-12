@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oro.testmonitor.RewardsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-12T07:24:20" hostname="runnervm5g69j" time="0.003">
+  <properties/>
+  <testcase name="dayZeroRejected" classname="com.oro.testmonitor.RewardsTest" time="0.001"/>
+  <testcase name="firstTwoAreYellowAndEachColorTwice" classname="com.oro.testmonitor.RewardsTest" time="0.001"/>
+  <testcase name="day17Rejected" classname="com.oro.testmonitor.RewardsTest" time="0.0"/>
+  <testcase name="earnedStopsGrowingAt16" classname="com.oro.testmonitor.RewardsTest" time="0.0"/>
+  <testcase name="noMoreThanTwoSameInARow" classname="com.oro.testmonitor.RewardsTest" time="0.001"/>
+  <testcase name="sequenceIsFixed" classname="com.oro.testmonitor.RewardsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

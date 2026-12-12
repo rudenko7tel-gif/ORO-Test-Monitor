@@ -1,0 +1,11 @@
+R_DEF: Internal format may change without notice
+local
+string oro_monitor_close
+string oro_monitor_congratulations
+string oro_monitor_date
+string oro_monitor_functions
+string oro_monitor_no_functions
+string oro_monitor_remaining
+string oro_monitor_rewards_desc
+string oro_monitor_time
+string oro_monitor_version

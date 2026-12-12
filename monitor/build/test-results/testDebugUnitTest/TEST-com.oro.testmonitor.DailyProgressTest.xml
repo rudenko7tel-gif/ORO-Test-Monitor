@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.oro.testmonitor.DailyProgressTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-12T07:24:20" hostname="runnervm5g69j" time="0.008">
+  <properties/>
+  <testcase name="noInactivityPauseAndOfflineStops" classname="com.oro.testmonitor.DailyProgressTest" time="0.002"/>
+  <testcase name="optionalEditionIsNotInvented" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <testcase name="editionFrozenAtCompletion" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <testcase name="completedDayNumberIsImmutable" classname="com.oro.testmonitor.DailyProgressTest" time="0.001"/>
+  <testcase name="randomTargets" classname="com.oro.testmonitor.DailyProgressTest" time="0.002"/>
+  <testcase name="stalledUiDoesNotCreditLongGap" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <testcase name="frozenMetadataSurvivesReconstruction" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <testcase name="resumeDoesNotCreditBackground" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <testcase name="dayNumberOnlyForCompletedProgress" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <testcase name="completionFrozen" classname="com.oro.testmonitor.DailyProgressTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
