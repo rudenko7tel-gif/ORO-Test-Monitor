@@ -37,7 +37,7 @@ jobs:
           else
             git checkout --orphan demo-build && git rm -rf . >/dev/null
           fi
-          cp "/tmp/ORO Test Monitor Demo v0.2002 test.apk" .
+          cp "/tmp/ORO Test Monitor Demo v0.2003 test.apk" .
           git add -A && git commit -m "Demo APK ${GITHUB_SHA::7}" && git push origin demo-build
       - uses: actions/upload-artifact@v4
         if: always()
