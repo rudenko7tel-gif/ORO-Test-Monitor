@@ -20,6 +20,9 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35 build-tools;35.0.0'
+      - name: Floating indicator and overlay permission must be absent
+        run: |
+          ! grep -rn "SYSTEM_ALERT_WINDOW\|CHIP_TAG\|TYPE_APPLICATION_OVERLAY" monitor/src/main
       - name: Test, lint and build
         run: gradle --no-daemon :monitor:testDebugUnitTest :monitor:lintDebug :monitor:assembleDebug :demo:assembleDebug
       - uses: actions/upload-artifact@v4

@@ -7,7 +7,8 @@ import java.util.Random;
 
 /** Local activity state. All calls must run on the same thread. */
 public final class DailyProgress {
-    public static final long IDLE_MS = 30_000L;
+    /** Разрыв между тиками больше этого не засчитывается (сон, зависший интерфейс). */
+    public static final long MAX_GAP_MS = 2000L;
     public final String day;
     public final int targetSeconds;
     private long activeMs;
@@ -63,12 +64,10 @@ public final class DailyProgress {
     }
 
     public void tick(long elapsed, long wallTime, boolean eligible) {
-        if (!isComplete() && wasEligible && eligible && lastTick >= 0
-            && lastInteraction >= 0 && elapsed >= lastTick) {
+        if (!isComplete() && wasEligible && eligible && lastTick >= 0 && elapsed >= lastTick) {
             // Never credit large gaps caused by sleeping, blocked UI, or process suspension.
-            long end = Math.min(elapsed, lastInteraction + IDLE_MS);
-            long delta = end - Math.max(lastTick, lastInteraction);
-            if (elapsed - lastTick <= 2000L && delta > 0) {
+            long delta = elapsed - lastTick;
+            if (delta <= MAX_GAP_MS && delta > 0 && inactivityAllows(elapsed)) {
                 activeMs = Math.min(targetSeconds * 1000L, activeMs + delta);
                 if (activeMs == targetSeconds * 1000L) completedAt = wallTime;
             }
@@ -77,10 +76,15 @@ public final class DailyProgress {
         wasEligible = eligible;
     }
 
+    /**
+     * ЗАГЛУШКА датчика бездействия: отключён решением владельца 12.12.2026, всегда разрешает счёт.
+     * Прежняя логика (касание не реже раза в 30 секунд) убрана. Счёт определяют только условия
+     * eligible: приложение на экране, экран включён, есть интернет.
+     */
+    private boolean inactivityAllows(long elapsed) { return true; }
+
     public void pause() { lastTick = -1; wasEligible = false; lastInteraction = -1; }
-    public boolean isIdle(long elapsed) {
-        return lastInteraction < 0 || elapsed - lastInteraction >= IDLE_MS;
-    }
+    public boolean isIdle(long elapsed) { return !inactivityAllows(elapsed); }
     public boolean isComplete() { return completedAt > 0; }
     public long activeMs() { return activeMs; }
     public long completedAt() { return completedAt; }

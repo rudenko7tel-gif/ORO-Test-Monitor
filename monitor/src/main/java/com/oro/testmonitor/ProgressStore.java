@@ -34,6 +34,18 @@ final class ProgressStore {
         save(p);
         return p;
     }
+    /** Число завершённых дней всего: по нему считаются награды-звёзды. */
+    int completedDays() {
+        migrateCompletedDays();
+        int count=0;
+        for (java.util.Map.Entry<String,?> entry:prefs.getAll().entrySet()) {
+            if (!entry.getKey().startsWith("daily:") || !(entry.getValue() instanceof String)) continue;
+            try {
+                if (new org.json.JSONObject((String)entry.getValue()).optLong("completed",0)>0) count++;
+            } catch (org.json.JSONException ignored) {}
+        }
+        return count;
+    }
     // Migrate completed records from 0.1 in completion order, preserving existing numbers.
     private int maxDayNumber() {
         int max=0;

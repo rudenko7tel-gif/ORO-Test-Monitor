@@ -14,4 +14,5 @@
     <string name="demo_fn_edit">Edit note</string>
     <string name="demo_fn_choose">Choose option</string>
     <string name="demo_fn_dialog">Open dialog</string>
+    <string name="demo_about">About (hold to open rewards)</string>
 </resources>

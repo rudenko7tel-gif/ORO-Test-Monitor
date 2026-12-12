@@ -63,6 +63,10 @@ public final class MainActivity extends Activity {
             public void afterTextChanged(android.text.Editable e){}
         });
         overlay=new MonitorOverlay(this,this::functionLabel);
+        Button about=new Button(this);
+        about.setText(R.string.demo_about);
+        overlay.attachLongPress(about); // длительное удержание «О приложении» открывает окно наград
+        layout.addView(about);
         monitor=new ActivityMonitor(this,overlay,()->pro.isChecked()?ActivityMonitor.Edition.PRO:ActivityMonitor.Edition.FREE);
     }
     private String functionLabel(String key) {

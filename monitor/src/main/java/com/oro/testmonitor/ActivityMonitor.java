@@ -24,6 +24,7 @@ public final class ActivityMonitor {
         void onState(DailyProgress progress, State state, boolean justCompleted);
     }
     public enum Edition { FREE, PRO, UNSPECIFIED }
+    /** IDLE больше не выдаётся (датчик бездействия отключён), значение оставлено для совместимости. */
     public enum State { RUNNING, IDLE, OFFLINE, PAUSED, COMPLETE }
     private final Activity host;
     private final java.util.function.Supplier<Edition> editionProvider;
@@ -133,8 +134,7 @@ public final class ActivityMonitor {
             lastSave=now;
         }
         State state = progress.isComplete() ? State.COMPLETE :
-            !focused ? State.PAUSED : !connected ? State.OFFLINE :
-            progress.isIdle(now) ? State.IDLE : State.RUNNING;
+            !focused ? State.PAUSED : !connected ? State.OFFLINE : State.RUNNING;
         listener.onState(progress,state,completed);
     }
 

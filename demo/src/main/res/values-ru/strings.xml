@@ -14,4 +14,5 @@
     <string name="demo_fn_edit">Редактирование заметки</string>
     <string name="demo_fn_choose">Выбор параметра</string>
     <string name="demo_fn_dialog">Открытие диалогового окна</string>
+    <string name="demo_about">О приложении (удерживать: награды)</string>
 </resources>

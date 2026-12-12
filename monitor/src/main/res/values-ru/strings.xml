@@ -1,15 +1,11 @@
 <resources>
-    <string name="oro_monitor_congratulations">✅ Отлично! Сегодня вы получили новый опыт!</string>
+    <string name="oro_monitor_congratulations">Отлично! Сегодня вы получили новый опыт!</string>
     <string name="oro_monitor_functions">Использованные функции:</string>
     <string name="oro_monitor_no_functions">Нет зарегистрированных функций.</string>
-    <string name="oro_monitor_date">📅 Дата: %1$s</string>
-    <string name="oro_monitor_time">🕒 Время: %1$s</string>
+    <string name="oro_monitor_date">Дата: %1$s</string>
+    <string name="oro_monitor_time">Время: %1$s</string>
     <string name="oro_monitor_version">Версия: %1$s</string>
     <string name="oro_monitor_close">Закрыть</string>
-    <string name="oro_monitor_complete">Ежедневная активность завершена. Открыть карточку.</string>
-    <string name="oro_monitor_running">Идёт отсчёт</string>
-    <string name="oro_monitor_offline">Нет интернета</string>
-    <string name="oro_monitor_idle">Пауза из-за бездействия</string>
-    <string name="oro_monitor_paused">Пауза</string>
-    <string name="oro_monitor_day_number">(%1$d-й день)</string>
+    <string name="oro_monitor_remaining">Задание дня: осталось %1$s</string>
+    <string name="oro_monitor_rewards_desc">Награды: %1$d из %2$d</string>
 </resources>

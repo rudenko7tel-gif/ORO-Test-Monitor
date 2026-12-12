@@ -6,10 +6,6 @@
     <string name="oro_monitor_time">Time: %1$s</string>
     <string name="oro_monitor_version">Version: %1$s</string>
     <string name="oro_monitor_close">Close</string>
-    <string name="oro_monitor_complete">Daily activity complete. Open summary.</string>
-    <string name="oro_monitor_running">Activity timer running</string>
-    <string name="oro_monitor_offline">No internet connection</string>
-    <string name="oro_monitor_idle">Paused due to inactivity</string>
-    <string name="oro_monitor_paused">Activity paused</string>
-    <string name="oro_monitor_day_number">(Day %1$d)</string>
+    <string name="oro_monitor_remaining">Today\'s task: %1$s left</string>
+    <string name="oro_monitor_rewards_desc">Rewards: %1$d of %2$d</string>
 </resources>

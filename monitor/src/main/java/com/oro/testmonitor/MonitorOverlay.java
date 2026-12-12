@@ -1,228 +1,422 @@
 package com.oro.testmonitor;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.Drawable;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.function.Function;
 
-/** In-app indicator. No system overlay permission. Use one instance per active host. */
+/**
+ * Окно наград. Плавающего индикатора больше нет.
+ * Окно открывается само при завершении ежедневного задания и по команде хоста
+ * ({@link #showRewards()}, обычно длительное удержание кнопки «О приложении»,
+ * см. {@link #attachLongPress(View)}). Закрывается только кнопкой «Х».
+ * Без системного разрешения показа поверх окон. Один экземпляр на активное Activity.
+ */
 public final class MonitorOverlay implements ActivityMonitor.Listener {
+    private static final long HOLD_MS = 1200L;
+
     private final Activity host;
-    private final FrameLayout root;
-    private final TextView chip;
-    private final SharedPreferences prefs;
     private final Function<String,String> labels;
+    private final ProgressStore store;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private DailyProgress progress;
-    private AlertDialog card;
+    private Dialog window;
+    private RewardsLayout layout;
     private boolean disposed;
-    private ActivityMonitor.State lastState;
-    private String lastValue;
-    private static final String CHIP_TAG = "com.oro.testmonitor.indicator";
-    private float downX, downY, startX, startY;
-    private boolean dragging;
-    private final int slop;
-    private final View.OnLayoutChangeListener layoutListener =
-        (v,l,t,r,b,ol,ot,or,ob) -> restorePosition();
+    private boolean showAll;
+    private String lastBody = "";
+    private String lastDay = "";
+    private boolean lastComplete;
+    private int earnedStars;
+    private String lastTitle = "", lastDescription = "";
+    private BroadcastReceiver screenOff;
 
     public MonitorOverlay(Activity host, Function<String,String> labels) {
         this.host = host;
         this.labels = labels;
-        root = host.findViewById(android.R.id.content);
-        View existing = root.findViewWithTag(CHIP_TAG);
-        if (existing != null) throw new IllegalStateException("MonitorOverlay already attached");
-        prefs = host.getSharedPreferences("oro_test_monitor_ui", Context.MODE_PRIVATE);
-        slop = ViewConfiguration.get(host).getScaledTouchSlop();
-        chip = new TextView(host);
-        chip.setTag(CHIP_TAG);
-        chip.setGravity(Gravity.CENTER);
-        chip.setTextColor(Color.WHITE);
-        chip.setTextSize(15);
-        chip.setAlpha(0.82f);
-        chip.setText("—");
-        chip.setBackground(background(0xff616161));
-        chip.setClickable(true);
-        chip.setFocusable(true);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(72),dp(48),Gravity.TOP|Gravity.LEFT);
-        root.addView(chip,lp);
-        chip.setOnClickListener(v -> showCard());
-        chip.setOnTouchListener((v,e) -> touch(e));
-        root.addOnLayoutChangeListener(layoutListener);
-        chip.post(this::restorePosition);
-    }
-
-    private int dp(float n) { return Math.round(n * host.getResources().getDisplayMetrics().density); }
-    private GradientDrawable background(int color) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(24));
-        return d;
-    }
-    // Limit movement to the intersection of the content area and visible safe window.
-    private android.graphics.Rect safeBounds() {
-        android.graphics.Rect visible = new android.graphics.Rect();
-        root.getWindowVisibleDisplayFrame(visible);
-        int[] location = new int[2];
-        root.getLocationOnScreen(location);
-        visible.offset(-location[0], -location[1]);
-        if (!visible.intersect(0,0,root.getWidth(),root.getHeight()))
-            visible.set(0,0,root.getWidth(),root.getHeight());
-        return visible;
-    }
-    private float minX() { return safeBounds().left; }
-    private float minY() { return safeBounds().top; }
-    private float maxX() { return Math.max(minX(),safeBounds().right-chip.getWidth()); }
-    private float maxY() { return Math.max(minY(),safeBounds().bottom-chip.getHeight()); }
-    private float limitX(float x) { return Math.max(minX(),Math.min(x,maxX())); }
-    private float limitY(float y) { return Math.max(minY(),Math.min(y,maxY())); }
-    private float clamp(float n,float max) { return Math.max(0,Math.min(n,max)); }
-    private void restorePosition() {
-        if(disposed || dragging || chip.getWidth()==0 || root.getWidth()==0) return;
-        chip.setTranslationX(minX()+clamp(prefs.getFloat("x",0.95f),1)*(maxX()-minX()));
-        chip.setTranslationY(minY()+clamp(prefs.getFloat("y",0.12f),1)*(maxY()-minY()));
-    }
-    private void savePosition() {
-        prefs.edit().putFloat("x",maxX()==minX()?0:clamp((chip.getTranslationX()-minX())/(maxX()-minX()),1))
-            .putFloat("y",maxY()==minY()?0:clamp((chip.getTranslationY()-minY())/(maxY()-minY()),1)).apply();
-    }
-    private boolean touch(MotionEvent e) {
-        switch(e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                downX=e.getRawX(); downY=e.getRawY();
-                startX=chip.getTranslationX(); startY=chip.getTranslationY();
-                dragging=false;
-                chip.getParent().requestDisallowInterceptTouchEvent(true);
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                float dx=e.getRawX()-downX, dy=e.getRawY()-downY;
-                if(Math.hypot(dx,dy)>slop) dragging=true;
-                if(dragging) {
-                    chip.setTranslationX(limitX(startX+dx));
-                    chip.setTranslationY(limitY(startY+dy));
-                }
-                return true;
-            case MotionEvent.ACTION_UP:
-                if(dragging) savePosition(); else chip.performClick();
-                dragging=false;
-                chip.getParent().requestDisallowInterceptTouchEvent(false);
-                return true;
-            case MotionEvent.ACTION_CANCEL:
-                if(dragging) savePosition();
-                dragging=false;
-                chip.getParent().requestDisallowInterceptTouchEvent(false);
-                return true;
-            default: return true;
-        }
+        this.store = new ProgressStore(host);
     }
 
     @Override public void onState(DailyProgress p, ActivityMonitor.State state, boolean justCompleted) {
-        if(disposed) return;
-        if (progress != null && !progress.day.equals(p.day) && card != null) card.dismiss();
-        progress=p;
-        int color;
-        int description;
-        switch(state) {
-            case COMPLETE: color=0xff20783e; description=R.string.oro_monitor_complete; break;
-            case RUNNING: color=0xff20783e; description=R.string.oro_monitor_running; break;
-            case OFFLINE: color=0xffb3261e; description=R.string.oro_monitor_offline; break;
-            case IDLE: color=0xff896300; description=R.string.oro_monitor_idle; break;
-            default: color=0xff616161; description=R.string.oro_monitor_paused;
-        }
-        int seconds=p.remainingSeconds();
-        String value=p.isComplete()?"":String.format(Locale.getDefault(),"%d:%02d",seconds/60,seconds%60);
-        if (state != lastState || !value.equals(lastValue)) {
-            chip.setText(value);
-            chip.setForeground(p.isComplete()?new CheckDrawable():null);
-            chip.setBackground(background(color));
-            chip.setContentDescription(value.isEmpty()?host.getString(description):host.getString(description)+" "+value);
-            lastState=state;
-            lastValue=value;
-        }
-        if(justCompleted) showCard();
+        if (disposed) return;
+        progress = p;
+        if (justCompleted) showRewards();
+        else if (window != null && window.isShowing()) refresh();
     }
 
+    /** Подключает вызов окна наград к длительному удержанию кнопки «О приложении». */
+    public void attachLongPress(View aboutButton) {
+        aboutButton.setOnLongClickListener(v -> { showRewards(); return true; });
+    }
+
+    /** Совместимость со старым API. */
+    public void showCard() { showRewards(); }
+
+    /** Открывает окно наград. Если оно уже открыто, только обновляет содержимое. */
+    public void showRewards() {
+        if (disposed || host.isFinishing() || host.isDestroyed()) return;
+        if (window != null && window.isShowing()) { refresh(); return; }
+        if (progress == null) progress = store.load(java.time.LocalDate.now().toString());
+        showAll = false;
+        lastBody = "";
+        lastDay = progress.day;
+        lastComplete = progress.isComplete();
+        earnedStars = Rewards.earned(store.completedDays());
+        lastTitle = "";
+        lastDescription = "";
+
+        Dialog d = new Dialog(host);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setCancelable(false);
+        d.setCanceledOnTouchOutside(false);
+        layout = new RewardsLayout(host);
+        d.setContentView(layout);
+        d.setOnDismissListener(di -> {
+            showAll = false;
+            unregisterScreenOff();
+            layout.cancelGesture();
+            layout = null;
+            window = null;
+        });
+        window = d;
+        registerScreenOff();
+        refresh();
+        d.show();
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int screen = host.getResources().getDisplayMetrics().widthPixels;
+            int width = Math.min(Math.round(screen * 0.92f), dp(380));
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    public void dispose() {
+        disposed = true;
+        if (window != null) window.dismiss();
+        unregisterScreenOff();
+    }
+
+    private int dp(float n) { return Math.round(n * host.getResources().getDisplayMetrics().density); }
+
+    private void registerScreenOff() {
+        screenOff = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                // Показ всех наград держится до погасшего экрана.
+                if (showAll) { showAll = false; if (layout != null) layout.stars.invalidate(); }
+            }
+        };
+        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        if (Build.VERSION.SDK_INT >= 33) host.registerReceiver(screenOff, filter, Context.RECEIVER_NOT_EXPORTED);
+        else host.registerReceiver(screenOff, filter);
+    }
+    private void unregisterScreenOff() {
+        if (screenOff == null) return;
+        try { host.unregisterReceiver(screenOff); } catch (IllegalArgumentException ignored) {}
+        screenOff = null;
+    }
+
+    private String appName() {
+        if (progress != null && progress.isComplete() && !progress.completedName().isEmpty())
+            return progress.completedName();
+        return host.getApplicationInfo().loadLabel(host.getPackageManager()).toString();
+    }
     private String appVersion() {
         try {
-            String version=host.getPackageManager().getPackageInfo(host.getPackageName(),0).versionName;
-            return version==null?"—":version;
-        } catch(Exception e) { return "—"; }
+            String version = host.getPackageManager().getPackageInfo(host.getPackageName(), 0).versionName;
+            return version == null ? "—" : version;
+        } catch (Exception e) { return "—"; }
     }
-    public void showCard() {
-        if(disposed || progress==null || !progress.isComplete() || host.isFinishing()
-            || host.isDestroyed() || (card!=null && card.isShowing())) return;
-        StringBuilder text=new StringBuilder(host.getString(R.string.oro_monitor_congratulations));
-        text.append("\n\n").append(host.getString(R.string.oro_monitor_functions));
-        if(progress.functions().isEmpty()) text.append("\n").append(host.getString(R.string.oro_monitor_no_functions));
-        for(String key:progress.functions()) {
-            String label=labels==null?key:labels.apply(key);
-            text.append("\n- ").append(label==null?key:label);
+
+    private String body() {
+        if (progress == null) return "";
+        if (!progress.isComplete()) {
+            int seconds = progress.remainingSeconds();
+            return host.getString(R.string.oro_monitor_remaining,
+                String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60));
         }
-        Date end=new Date(progress.completedAt());
-        DateFormat dateFormat=DateFormat.getDateInstance(DateFormat.MEDIUM);
-        DateFormat timeFormat=DateFormat.getTimeInstance(DateFormat.MEDIUM);
+        StringBuilder text = new StringBuilder(host.getString(R.string.oro_monitor_congratulations));
+        text.append("\n\n").append(host.getString(R.string.oro_monitor_functions));
+        if (progress.functions().isEmpty()) text.append("\n").append(host.getString(R.string.oro_monitor_no_functions));
+        for (String key : progress.functions()) {
+            String label = labels == null ? key : labels.apply(key);
+            text.append("\n- ").append(label == null ? key : label);
+        }
+        Date end = new Date(progress.completedAt());
+        DateFormat dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM);
+        DateFormat timeFormat = DateFormat.getTimeInstance(DateFormat.MEDIUM);
         if (!progress.completedZone().isEmpty()) {
-            java.util.TimeZone zone=java.util.TimeZone.getTimeZone(progress.completedZone());
+            java.util.TimeZone zone = java.util.TimeZone.getTimeZone(progress.completedZone());
             dateFormat.setTimeZone(zone);
             timeFormat.setTimeZone(zone);
         }
-        text.append("\n\n").append(host.getString(R.string.oro_monitor_date,dateFormat.format(end)));
-        if (progress.completedDayNumber()>0) text.append(" ").append(host.getString(R.string.oro_monitor_day_number,progress.completedDayNumber()));
-        text.append("\n").append(host.getString(R.string.oro_monitor_time,timeFormat.format(end)));
-        text.append("\n").append(host.getString(R.string.oro_monitor_version,progress.completedVersion().isEmpty()?appVersion():progress.completedVersion()));
+        text.append("\n\n").append(host.getString(R.string.oro_monitor_date, dateFormat.format(end)));
+        text.append("\n").append(host.getString(R.string.oro_monitor_time, timeFormat.format(end)));
+        text.append("\n").append(host.getString(R.string.oro_monitor_version,
+            progress.completedVersion().isEmpty() ? appVersion() : progress.completedVersion()));
         if (!progress.completedEdition().isEmpty()) text.append(" — ").append(progress.completedEdition());
-        card=new AlertDialog.Builder(host)
-            .setTitle(progress.completedName().isEmpty()?host.getApplicationInfo().loadLabel(host.getPackageManager()):progress.completedName())
-            .setMessage(text.toString())
-            .setPositiveButton(R.string.oro_monitor_close,null).create();
-        card.show();
-    }
-    public void dispose() {
-        disposed=true;
-        if(card!=null) card.dismiss();
-        root.removeOnLayoutChangeListener(layoutListener);
-        root.removeView(chip);
+        return text.toString();
     }
 
-    /** Галочка завершения, нарисованная линиями: без символов Unicode, одинаково на любом устройстве. */
-    private static final class CheckDrawable extends Drawable {
+    private void refresh() {
+        if (layout == null || progress == null) return;
+        if (!progress.day.equals(lastDay) || progress.isComplete() != lastComplete) {
+            lastDay = progress.day;
+            lastComplete = progress.isComplete();
+            earnedStars = Rewards.earned(store.completedDays());
+            layout.stars.invalidate();
+        }
+        String name = appName();
+        if (!name.equals(lastTitle)) { lastTitle = name; layout.title.setText(name); }
+        String text = body();
+        if (!text.equals(lastBody)) {
+            lastBody = text;
+            layout.body.setText(text);
+        }
+        String description = host.getString(R.string.oro_monitor_rewards_desc, earnedStars, Rewards.MAX);
+        if (!description.equals(lastDescription)) {
+            lastDescription = description;
+            layout.stars.setContentDescription(description);
+        }
+    }
+
+    /** Содержимое окна: название, текст, звёзды, кнопка «Х», обработка скрытого жеста. */
+    private final class RewardsLayout extends FrameLayout {
+        final TextView title, body;
+        final StarsView stars;
+        final View close;
+        private final GradientDrawable dim = new GradientDrawable();
+        private ValueAnimator dimAnimator;
+        private boolean multi, armed, ready, done;
+        private int titleId = -1, closeId = -1;
+        private float refDx, refDy;
+        private final float[] pos = new float[4]; // title x,y, close x,y
+        private final Runnable holdDone = () -> {
+            ready = true;
+            Float[] v = vector();
+            if (v == null) { cancelGesture(); return; }
+            refDx = v[0]; refDy = v[1];
+        };
+
+        RewardsLayout(Context c) {
+            super(c);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF2B2B2B);
+            bg.setCornerRadius(dp(16));
+            setBackground(bg);
+            dim.setColor(Color.BLACK);
+            dim.setCornerRadius(dp(16));
+            dim.setAlpha(0);
+            setForeground(dim);
+
+            LinearLayout column = new LinearLayout(c);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.setPadding(dp(16), dp(12), dp(16), dp(16));
+            addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            title = new TextView(c);
+            title.setTextColor(Color.WHITE);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            title.setGravity(Gravity.CENTER_VERTICAL);
+            title.setPadding(0, 0, dp(48), 0);
+            column.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+
+            body = new TextView(c);
+            body.setTextColor(0xFFDDDDDD);
+            body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bp.topMargin = dp(4);
+            column.addView(body, bp);
+
+            stars = new StarsView(c);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sp.topMargin = dp(16);
+            column.addView(stars, sp);
+
+            close = new CloseView(c);
+            close.setContentDescription(c.getString(R.string.oro_monitor_close));
+            close.setOnClickListener(v -> { if (!multi && window != null) window.dismiss(); });
+            addView(close, new LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END));
+        }
+
+        private boolean inside(View v, float x, float y) {
+            Rect r = new Rect(0, 0, v.getWidth(), v.getHeight());
+            offsetDescendantRectToMyCoords(v, r);
+            int slack = dp(8);
+            r.inset(-slack, -slack);
+            return r.contains(Math.round(x), Math.round(y));
+        }
+        private Float[] vector() {
+            if (titleId < 0 || closeId < 0) return null;
+            return new Float[] {pos[2] - pos[0], pos[3] - pos[1]};
+        }
+        private boolean updatePositions(MotionEvent ev) {
+            int t = ev.findPointerIndex(titleId), c = ev.findPointerIndex(closeId);
+            if (t < 0 || c < 0) return false;
+            pos[0] = ev.getX(t); pos[1] = ev.getY(t); pos[2] = ev.getX(c); pos[3] = ev.getY(c);
+            return true;
+        }
+
+        void cancelGesture() {
+            handler.removeCallbacks(holdDone);
+            if (dimAnimator != null) { dimAnimator.cancel(); dimAnimator = null; }
+            dim.setAlpha(0);
+            armed = false; ready = false; titleId = -1; closeId = -1;
+        }
+        private void arm(MotionEvent ev) {
+            int t = -1, c = -1;
+            for (int i = 0; i < ev.getPointerCount(); i++) {
+                float x = ev.getX(i), y = ev.getY(i);
+                if (c < 0 && inside(close, x, y)) c = i;
+                else if (t < 0 && inside(title, x, y)) t = i;
+            }
+            if (t < 0 || c < 0) return;
+            titleId = ev.getPointerId(t);
+            closeId = ev.getPointerId(c);
+            updatePositions(ev);
+            armed = true;
+            dimAnimator = ValueAnimator.ofInt(0, 32); // примерно 12% затемнения
+            dimAnimator.setDuration(HOLD_MS);
+            dimAnimator.addUpdateListener(a -> dim.setAlpha((Integer) a.getAnimatedValue()));
+            dimAnimator.start();
+            handler.postDelayed(holdDone, HOLD_MS);
+        }
+
+        private void trackGesture(MotionEvent ev) {
+            int action = ev.getActionMasked();
+            if (done) return;
+            if (!armed) {
+                if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_DOWN
+                    || action == MotionEvent.ACTION_MOVE) arm(ev);
+                return;
+            }
+            switch (action) {
+                case MotionEvent.ACTION_MOVE:
+                    if (!updatePositions(ev)) { cancelGesture(); return; }
+                    if (!ready) {
+                        // До потемнения пальцы должны оставаться на своих элементах.
+                        if (!inside(title, pos[0], pos[1]) || !inside(close, pos[2], pos[3])) cancelGesture();
+                        return;
+                    }
+                    if (RewardGesture.isTurn(refDx, refDy, pos[2] - pos[0], pos[3] - pos[1])) {
+                        done = true;
+                        showAll = true;
+                        cancelGesture();
+                        stars.invalidate();
+                    }
+                    return;
+                case MotionEvent.ACTION_POINTER_UP:
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    cancelGesture();
+                    return;
+                default:
+            }
+        }
+
+        @Override public boolean dispatchTouchEvent(MotionEvent ev) {
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) { multi = false; done = false; cancelGesture(); }
+            if (ev.getPointerCount() >= 2) multi = true;
+            trackGesture(ev);
+            return super.dispatchTouchEvent(ev);
+        }
+    }
+
+    /** Две строки по восемь мест: полученные закрашены цветом, остальные контуром. */
+    private final class StarsView extends View {
+        private static final int COLUMNS = 8;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path star = new Path();
+        StarsView(Context c) {
+            super(c);
+            fill.setStyle(Paint.Style.FILL);
+            outline.setStyle(Paint.Style.STROKE);
+            outline.setColor(0xFF7A7A7A);
+            outline.setStrokeWidth(dp(1.5f));
+            outline.setStrokeJoin(Paint.Join.ROUND);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        }
+        @Override protected void onMeasure(int w, int h) {
+            int width = MeasureSpec.getSize(w);
+            int slot = width / COLUMNS;
+            setMeasuredDimension(width, slot * (Rewards.MAX / COLUMNS));
+        }
+        private void buildStar(float outer) {
+            star.reset();
+            float inner = outer * 0.382f;
+            for (int i = 0; i < 10; i++) {
+                double angle = Math.toRadians(-90 + i * 36);
+                float r = i % 2 == 0 ? outer : inner;
+                float x = (float) (Math.cos(angle) * r), y = (float) (Math.sin(angle) * r);
+                if (i == 0) star.moveTo(x, y); else star.lineTo(x, y);
+            }
+            star.close();
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            int slot = getWidth() / COLUMNS;
+            buildStar(slot * 0.42f);
+            for (int i = 0; i < Rewards.MAX; i++) {
+                float cx = (i % COLUMNS) * slot + slot / 2f;
+                float cy = (i / COLUMNS) * slot + slot / 2f;
+                canvas.save();
+                canvas.translate(cx, cy);
+                if (showAll || i < earnedStars) {
+                    fill.setColor(Rewards.color(i + 1));
+                    canvas.drawPath(star, fill);
+                } else {
+                    canvas.drawPath(star, outline);
+                }
+                canvas.restore();
+            }
+        }
+    }
+
+    /** Кнопка «Х», нарисованная линиями (без символов Unicode). */
+    private final class CloseView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        CheckDrawable() {
+        CloseView(Context c) {
+            super(c);
             paint.setColor(Color.WHITE);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(dp(2.5f));
+            setClickable(true);
+            setFocusable(true);
         }
-        @Override public void draw(Canvas c) {
-            float w = getBounds().width(), h = getBounds().height(), u = Math.min(w, h);
-            float cx = getBounds().exactCenterX(), cy = getBounds().exactCenterY();
-            paint.setStrokeWidth(u * 0.09f);
-            path.reset();
-            path.moveTo(cx - u * 0.17f, cy + u * 0.01f);
-            path.lineTo(cx - u * 0.05f, cy + u * 0.13f);
-            path.lineTo(cx + u * 0.19f, cy - u * 0.13f);
-            c.drawPath(path, paint);
+        @Override protected void onDraw(Canvas canvas) {
+            float u = Math.min(getWidth(), getHeight());
+            float a = u * 0.30f, b = u * 0.70f;
+            canvas.drawLine(a, a, b, b, paint);
+            canvas.drawLine(b, a, a, b, paint);
         }
-        @Override public void setAlpha(int a) { paint.setAlpha(a); }
-        @Override public void setColorFilter(ColorFilter f) { paint.setColorFilter(f); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }
