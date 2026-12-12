@@ -227,7 +227,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         RewardsLayout(Context c) {
             super(c);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFF2B2B2B);
+            bg.setColor(0xFFF2F2F2);
             bg.setCornerRadius(dp(16));
             setBackground(bg);
             dim.setColor(Color.BLACK);
@@ -241,7 +241,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             title = new TextView(c);
-            title.setTextColor(Color.WHITE);
+            title.setTextColor(0xFF222222);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             title.setGravity(Gravity.CENTER_VERTICAL);
@@ -249,7 +249,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             column.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
             body = new TextView(c);
-            body.setTextColor(0xFFDDDDDD);
+            body.setTextColor(0xFF444444);
             body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             bp.topMargin = dp(4);
@@ -302,7 +302,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             closeId = ev.getPointerId(c);
             updatePositions(ev);
             armed = true;
-            dimAnimator = ValueAnimator.ofInt(0, 32); // примерно 12% затемнения
+            dimAnimator = ValueAnimator.ofInt(0, 44); // примерно 17% затемнения, заметно на светлом окне
             dimAnimator.setDuration(HOLD_MS);
             dimAnimator.addUpdateListener(a -> dim.setAlpha((Integer) a.getAnimatedValue()));
             dimAnimator.start();
@@ -360,7 +360,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             super(c);
             fill.setStyle(Paint.Style.FILL);
             outline.setStyle(Paint.Style.STROKE);
-            outline.setColor(0xFF7A7A7A);
+            outline.setColor(0xFF9A9A9A);
             outline.setStrokeWidth(dp(1.5f));
             outline.setStrokeJoin(Paint.Join.ROUND);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -405,7 +405,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         CloseView(Context c) {
             super(c);
-            paint.setColor(Color.WHITE);
+            paint.setColor(0xFF222222);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeWidth(dp(2.5f));
