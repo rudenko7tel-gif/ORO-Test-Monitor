@@ -26,7 +26,7 @@ jobs:
       - name: Test, lint and build
         run: gradle --no-daemon :monitor:testDebugUnitTest :monitor:lintDebug :monitor:assembleDebug :demo:assembleDebug
       - name: Publish demo APK to demo-build branch
-        if: github.ref == 'refs/heads/rewards-stars'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/rewards-stars'
         run: |
           APK=$(ls demo/build/outputs/apk/debug/*.apk | head -1)
           cp "$APK" "/tmp/ORO Test Monitor Demo v0.2002 test.apk"
