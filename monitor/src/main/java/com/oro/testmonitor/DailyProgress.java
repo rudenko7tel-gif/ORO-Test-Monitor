@@ -9,6 +9,9 @@ import java.util.Random;
 public final class DailyProgress {
     /** Разрыв между тиками больше этого не засчитывается (сон, зависший интерфейс). */
     public static final long MAX_GAP_MS = 2000L;
+    /** Диапазон случайной цели дня: от 2 до 7 минут, шаг 5 секунд (решение владельца 12.12.2026). */
+    public static final int MIN_TARGET_SECONDS = 120;
+    public static final int MAX_TARGET_SECONDS = 420;
     public final String day;
     public final int targetSeconds;
     private long activeMs;
@@ -25,7 +28,7 @@ public final class DailyProgress {
 
     public DailyProgress(String day, int targetSeconds, long activeMs,
                          long completedAt, List<String> functions) {
-        if (targetSeconds < 120 || targetSeconds > 180 || targetSeconds % 5 != 0)
+        if (targetSeconds < MIN_TARGET_SECONDS || targetSeconds > MAX_TARGET_SECONDS || targetSeconds % 5 != 0)
             throw new IllegalArgumentException("Invalid target");
         this.day = day;
         this.targetSeconds = targetSeconds;
@@ -35,7 +38,7 @@ public final class DailyProgress {
     }
 
     public static DailyProgress fresh(String day, Random random) {
-        return new DailyProgress(day, 120 + 5 * random.nextInt(13), 0, 0,
+        return new DailyProgress(day, MIN_TARGET_SECONDS + 5 * random.nextInt((MAX_TARGET_SECONDS - MIN_TARGET_SECONDS) / 5 + 1), 0, 0,
             new ArrayList<>());
     }
 

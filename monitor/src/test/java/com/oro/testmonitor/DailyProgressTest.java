@@ -6,10 +6,21 @@ import static org.junit.Assert.*;
 public class DailyProgressTest {
     @Test public void randomTargets() {
         Random r = new Random(42);
-        for(int i=0;i<1000;i++){
+        int min=Integer.MAX_VALUE,max=0;
+        for(int i=0;i<20000;i++){
             int t=DailyProgress.fresh("2026-12-08",r).targetSeconds;
-            assertTrue(t>=120 && t<=180 && t%5==0);
+            assertTrue(t>=120 && t<=420 && t%5==0);
+            min=Math.min(min,t);max=Math.max(max,t);
         }
+        // Весь диапазон 2-7 минут достижим: крайние значения выпадают.
+        assertEquals(120,min);
+        assertEquals(420,max);
+    }
+    @Test(expected=IllegalArgumentException.class) public void targetOver7MinutesRejected() {
+        new DailyProgress("2026-12-08",425,0,0,new java.util.ArrayList<>());
+    }
+    @Test public void oldTargetsStillValid() {
+        new DailyProgress("2026-12-08",180,0,0,new java.util.ArrayList<>());
     }
     @Test public void noInactivityPauseAndOfflineStops() {
         DailyProgress p=DailyProgress.fresh("2026-12-08",new Random(1));
