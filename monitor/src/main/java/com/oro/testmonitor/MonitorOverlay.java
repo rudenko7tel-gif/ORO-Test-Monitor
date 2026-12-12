@@ -354,15 +354,10 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     private final class StarsView extends View {
         private static final int COLUMNS = 8;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path star = new Path();
         StarsView(Context c) {
             super(c);
             fill.setStyle(Paint.Style.FILL);
-            outline.setStyle(Paint.Style.STROKE);
-            outline.setColor(0xFF9A9A9A);
-            outline.setStrokeWidth(dp(1.5f));
-            outline.setStrokeJoin(Paint.Join.ROUND);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
         @Override protected void onMeasure(int w, int h) {
@@ -389,11 +384,10 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
                 float cy = (i / COLUMNS) * slot + slot / 2f;
                 canvas.save();
                 canvas.translate(cx, cy);
+                // Места будущих звёзд пустые: никаких контуров и фантомов.
                 if (showAll || i < earnedStars) {
                     fill.setColor(Rewards.color(i + 1));
                     canvas.drawPath(star, fill);
-                } else {
-                    canvas.drawPath(star, outline);
                 }
                 canvas.restore();
             }
