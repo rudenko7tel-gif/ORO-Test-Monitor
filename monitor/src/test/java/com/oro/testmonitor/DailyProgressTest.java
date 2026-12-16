@@ -4,6 +4,12 @@ import java.util.Random;
 import static org.junit.Assert.*;
 
 public class DailyProgressTest {
+    @Test public void formatMinSec() {
+        org.junit.Assert.assertEquals("3:45", DailyProgress.formatMinSec(225));
+        org.junit.Assert.assertEquals("2:00", DailyProgress.formatMinSec(120));
+        org.junit.Assert.assertEquals("7:00", DailyProgress.formatMinSec(420));
+        org.junit.Assert.assertEquals("0:05", DailyProgress.formatMinSec(5));
+    }
     @Test public void randomTargets() {
         Random r = new Random(42);
         int min=Integer.MAX_VALUE,max=0;

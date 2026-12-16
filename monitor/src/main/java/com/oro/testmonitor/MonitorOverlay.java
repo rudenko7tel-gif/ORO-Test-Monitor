@@ -28,18 +28,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.Locale;
 import java.util.function.Function;
 
 /**
  * Окно наград. Плавающего индикатора больше нет.
  * Окно открывается само при завершении ежедневного задания и по команде хоста
  * ({@link #showRewards()}, обычно длительное удержание кнопки «О приложении»,
- * см. {@link #attachLongPress(View)}). Закрывается только кнопкой «Х».
+ * см. {@link #attachLongPress(View)}). Закрывается только крестиком.
+ * При повороте экрана окно (и режим «показать все») восстанавливается в новом Activity.
  * Без системного разрешения показа поверх окон. Один экземпляр на активное Activity.
  */
 public final class MonitorOverlay implements ActivityMonitor.Listener {
     private static final long HOLD_MS = 1200L;
+    /** Окно открыто и должно пережить пересоздание Activity (поворот экрана). Живёт до закрытия крестиком или приложения. */
+    private static boolean keepOpen;
+    private static boolean keepShowAll;
 
     private final Activity host;
     private final Function<String,String> labels;
@@ -49,6 +52,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     private Dialog window;
     private RewardsLayout layout;
     private boolean disposed;
+    private boolean recreating;
     private boolean showAll;
     private String lastBody = "";
     private String lastDay = "";
@@ -61,6 +65,12 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         this.host = host;
         this.labels = labels;
         this.store = new ProgressStore(host);
+        if (keepOpen) {
+            // Поворот экрана: окно было открыто, открываем его снова в новом Activity.
+            host.getWindow().getDecorView().post(() -> {
+                if (!disposed && window == null) open(keepShowAll);
+            });
+        }
     }
 
     @Override public void onState(DailyProgress p, ActivityMonitor.State state, boolean justCompleted) {
@@ -79,11 +89,15 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     public void showCard() { showRewards(); }
 
     /** Открывает окно наград. Если оно уже открыто, только обновляет содержимое. */
-    public void showRewards() {
+    public void showRewards() { open(false); }
+
+    private void open(boolean all) {
         if (disposed || host.isFinishing() || host.isDestroyed()) return;
         if (window != null && window.isShowing()) { refresh(); return; }
         if (progress == null) progress = store.load(java.time.LocalDate.now().toString());
-        showAll = false;
+        keepOpen = true;
+        keepShowAll = all;
+        showAll = all;
         lastBody = "";
         lastDay = progress.day;
         lastComplete = progress.isComplete();
@@ -98,6 +112,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         layout = new RewardsLayout(host);
         d.setContentView(layout);
         d.setOnDismissListener(di -> {
+            if (!recreating) { keepOpen = false; keepShowAll = false; }
             showAll = false;
             unregisterScreenOff();
             layout.cancelGesture();
@@ -119,6 +134,8 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
 
     public void dispose() {
         disposed = true;
+        recreating = host.isChangingConfigurations();
+        if (!recreating) { keepOpen = false; keepShowAll = false; }
         if (window != null) window.dismiss();
         unregisterScreenOff();
     }
@@ -129,6 +146,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         screenOff = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 // Показ всех наград держится до погасшего экрана.
+                keepShowAll = false;
                 if (showAll) { showAll = false; if (layout != null) layout.stars.invalidate(); }
             }
         };
@@ -157,9 +175,8 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     private String body() {
         if (progress == null) return "";
         if (!progress.isComplete()) {
-            int seconds = progress.remainingSeconds();
             return host.getString(R.string.oro_monitor_remaining,
-                String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60));
+                DailyProgress.formatMinSec(progress.remainingSeconds()));
         }
         StringBuilder text = new StringBuilder(host.getString(R.string.oro_monitor_congratulations));
         text.append("\n\n").append(host.getString(R.string.oro_monitor_functions));
@@ -177,7 +194,8 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
             timeFormat.setTimeZone(zone);
         }
         text.append("\n\n").append(host.getString(R.string.oro_monitor_date, dateFormat.format(end)));
-        text.append("\n").append(host.getString(R.string.oro_monitor_time, timeFormat.format(end)));
+        text.append("\n").append(host.getString(R.string.oro_monitor_time, timeFormat.format(end),
+            DailyProgress.formatMinSec(progress.targetSeconds)));
         text.append("\n").append(host.getString(R.string.oro_monitor_version,
             progress.completedVersion().isEmpty() ? appVersion() : progress.completedVersion()));
         if (!progress.completedEdition().isEmpty()) text.append(" — ").append(progress.completedEdition());
@@ -206,7 +224,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         }
     }
 
-    /** Содержимое окна: название, текст, звёзды, кнопка «Х», обработка скрытого жеста. */
+    /** Содержимое окна: название, текст, звёзды, крестик, обработка скрытого жеста. */
     private final class RewardsLayout extends FrameLayout {
         final TextView title, body;
         final StarsView stars;
@@ -328,6 +346,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
                     if (RewardGesture.isTurn(refDx, refDy, pos[2] - pos[0], pos[3] - pos[1])) {
                         done = true;
                         showAll = true;
+                        keepShowAll = true;
                         cancelGesture();
                         stars.invalidate();
                     }
@@ -394,7 +413,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         }
     }
 
-    /** Кнопка «Х», нарисованная линиями (без символов Unicode). */
+    /** Крестик закрытия, нарисованный линиями (без символов Unicode). */
     private final class CloseView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         CloseView(Context c) {

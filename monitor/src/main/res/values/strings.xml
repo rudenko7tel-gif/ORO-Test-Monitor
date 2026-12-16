@@ -3,7 +3,7 @@
     <string name="oro_monitor_functions">Functions used:</string>
     <string name="oro_monitor_no_functions">No functions recorded.</string>
     <string name="oro_monitor_date">Date: %1$s</string>
-    <string name="oro_monitor_time">Time: %1$s</string>
+    <string name="oro_monitor_time">Time: %1$s (%2$s)</string>
     <string name="oro_monitor_version">Version: %1$s</string>
     <string name="oro_monitor_close">Close</string>
     <string name="oro_monitor_remaining">Today\'s task: %1$s left</string>

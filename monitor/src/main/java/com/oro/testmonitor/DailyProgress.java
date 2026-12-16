@@ -58,6 +58,11 @@ public final class DailyProgress {
     public String completedName() { return completedName; }
     public String completedVersion() { return completedVersion; }
     public String completedEdition() { return completedEdition; }
+    /** Секунды в виде м:сс, например 225 -> 3:45. */
+    public static String formatMinSec(int seconds) {
+        int s = Math.max(0, seconds);
+        return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
     public String completedZone() { return completedZone; }
 
     public void interaction(long elapsed) { lastInteraction = elapsed; }
