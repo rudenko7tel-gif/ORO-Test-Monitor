@@ -43,6 +43,8 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     /** Окно открыто и должно пережить пересоздание Activity (поворот экрана). Живёт до закрытия крестиком или приложения. */
     private static boolean keepOpen;
     private static boolean keepShowAll;
+    /** Класс Activity, в котором окно было открыто: восстанавливаем только в нём, не в других экранах. */
+    private static String keepOwner = "";
 
     private final Activity host;
     private final Function<String,String> labels;
@@ -65,7 +67,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         this.host = host;
         this.labels = labels;
         this.store = new ProgressStore(host);
-        if (keepOpen) {
+        if (keepOpen && keepOwner.equals(host.getClass().getName())) {
             // Поворот экрана: окно было открыто, открываем его снова в новом Activity.
             host.getWindow().getDecorView().post(() -> {
                 if (!disposed && window == null) open(keepShowAll);
@@ -96,6 +98,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         if (window != null && window.isShowing()) { refresh(); return; }
         if (progress == null) progress = store.load(java.time.LocalDate.now().toString());
         keepOpen = true;
+        keepOwner = host.getClass().getName();
         keepShowAll = all;
         showAll = all;
         lastBody = "";
@@ -112,7 +115,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         layout = new RewardsLayout(host);
         d.setContentView(layout);
         d.setOnDismissListener(di -> {
-            if (!recreating) { keepOpen = false; keepShowAll = false; }
+            if (!recreating && ownsKeep()) { keepOpen = false; keepShowAll = false; }
             showAll = false;
             unregisterScreenOff();
             layout.cancelGesture();
@@ -135,10 +138,12 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
     public void dispose() {
         disposed = true;
         recreating = host.isChangingConfigurations();
-        if (!recreating) { keepOpen = false; keepShowAll = false; }
+        if (!recreating && ownsKeep()) { keepOpen = false; keepShowAll = false; }
         if (window != null) window.dismiss();
         unregisterScreenOff();
     }
+
+    private boolean ownsKeep() { return keepOwner.equals(host.getClass().getName()); }
 
     private int dp(float n) { return Math.round(n * host.getResources().getDisplayMetrics().density); }
 
@@ -146,7 +151,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
         screenOff = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 // Показ всех наград держится до погасшего экрана.
-                keepShowAll = false;
+                if (ownsKeep()) keepShowAll = false;
                 if (showAll) { showAll = false; if (layout != null) layout.stars.invalidate(); }
             }
         };
@@ -346,7 +351,7 @@ public final class MonitorOverlay implements ActivityMonitor.Listener {
                     if (RewardGesture.isTurn(refDx, refDy, pos[2] - pos[0], pos[3] - pos[1])) {
                         done = true;
                         showAll = true;
-                        keepShowAll = true;
+                        if (ownsKeep()) keepShowAll = true;
                         cancelGesture();
                         stars.invalidate();
                     }
